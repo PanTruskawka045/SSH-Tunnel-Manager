@@ -1,0 +1,166 @@
+name: Build and Deploy
+
+permissions:
+  contents: write
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - master
+
+jobs:
+  build-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build application
+        run: npm run make --icon=./icon.ico
+
+      - name: Upload Linux DEB artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-deb
+          path: out/make/deb/x64/*.deb
+
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build application
+        run: npm run make --icon=./icon.ico
+
+      - name: Upload Windows Executable artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-exe
+          path: out/ssh-tunnel-manager-win32-x64/ssh-tunnel-manager.exe
+
+      - name: Upload Windows Setup artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-setup
+          path: out/make/squirrel.windows/x64/ssh-tunnel-manager-1.0.0 Setup.exe
+
+      - name: Upload Windows NuPkg artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-nupkg
+          path: out/make/squirrel.windows/x64/ssh_tunnel_manager-1.0.0-full.nupkg
+
+  create_release:
+    needs: [build-linux, build-windows]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set up Git repository
+        uses: actions/checkout@v4
+
+      - name: Download Linux DEB artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: linux-deb
+          path: artifacts/linux
+
+      - name: Download Windows Executable artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: windows-exe
+          path: artifacts/windows
+
+      - name: Download Windows Setup artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: windows-setup
+          path: artifacts/windows
+
+      - name: Download Windows NuPkg artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: windows-nupkg
+          path: artifacts/windows
+
+      - name: Set release name
+        run: |
+          SHORT_SHA=$(git rev-parse --short HEAD)
+          echo "RELEASE_NAME=SSH Tunnel Manager - $(date +'%d/%m/%Y') (${SHORT_SHA})" >> $GITHUB_ENV
+          echo "BUILD_DATE=$(date +'%Y-%m-%d')" >> $GITHUB_ENV
+          echo "TAG_NAME=${SHORT_SHA}" >> $GITHUB_ENV
+
+      - name: Create Release
+        id: create_release
+        uses: actions/create-release@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tag_name: ${{ env.TAG_NAME }}
+          release_name: ${{ env.RELEASE_NAME }}
+          body: |
+            ${{ env.RELEASE_NAME }}
+            
+            Build date: ${{ env.BUILD_DATE }}
+          draft: false
+          prerelease: false
+
+      - name: Upload Linux DEB to release
+        uses: actions/upload-release-asset@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          upload_url: ${{ steps.create_release.outputs.upload_url }}
+          asset_path: ./artifacts/linux/ssh-tunnel-manager_1.0.0_amd64.deb
+          asset_name: SSH-Tunnel-Manager-Linux.deb
+          asset_content_type: application/octet-stream
+
+      - name: Upload Windows Executable to release
+        uses: actions/upload-release-asset@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          upload_url: ${{ steps.create_release.outputs.upload_url }}
+          asset_path: ./artifacts/windows/ssh-tunnel-manager.exe
+          asset_name: SSH-Tunnel-Manager-Windows.exe
+          asset_content_type: application/octet-stream
+
+      - name: Upload Windows Setup to release
+        uses: actions/upload-release-asset@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          upload_url: ${{ steps.create_release.outputs.upload_url }}
+          asset_path: ./artifacts/windows/ssh-tunnel-manager-1.0.0 Setup.exe
+          asset_name: SSH-Tunnel-Manager-Setup.exe
+          asset_content_type: application/octet-stream
+
+      - name: Upload Windows NuPkg to release
+        uses: actions/upload-release-asset@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          upload_url: ${{ steps.create_release.outputs.upload_url }}
+          asset_path: ./artifacts/windows/ssh_tunnel_manager-1.0.0-full.nupkg
+          asset_name: ssh_tunnel_manager-1.0.0-full.nupkg
+          asset_content_type: application/octet-stream
+
