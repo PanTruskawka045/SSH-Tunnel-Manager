@@ -21,4 +21,12 @@ contextBridge.exposeInMainWorld('electron', {
   deletePrivateKey: (id: string) => ipcRenderer.invoke('privateKey:delete', id),
   loadPrivateKeys: () => ipcRenderer.invoke('privateKey:load-all'),
   selectPrivateKeyFile: () => ipcRenderer.invoke('privateKey:select-file'),
+  // Hosts
+  getHosts: () => ipcRenderer.invoke('hosts:get-all'),
+  addHost: (ip: string, host: string) => ipcRenderer.invoke('hosts:add', ip, host),
+  removeHost: (ip: string, host: string) => ipcRenderer.invoke('hosts:remove', ip, host),
+  flushDns: () => ipcRenderer.invoke('hosts:flush-dns'),
+  // Host Folders
+  loadHostFolders: () => ipcRenderer.invoke('hostFolders:load'),
+  saveHostFolders: (folders: any[]) => ipcRenderer.invoke('hostFolders:save', folders),
 });

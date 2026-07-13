@@ -3,12 +3,13 @@ import { IpcApi, TunnelConfig, TunnelState, PrivateKey } from './common/types';
 import { AddTunnelModal } from './components/AddTunnelModal';
 import { TunnelItem } from './components/TunnelItem';
 import { PrivateKeysTab } from './components/PrivateKeysTab';
-import { Plus, Key, Cable } from 'lucide-react';
+import { HostsTab } from './components/HostsTab';
+import { Plus, Key, Cable, Globe } from 'lucide-react';
 import { v4 as uuidv4 } from 'uuid';
 
 const electron = (window as any).electron as IpcApi;
 
-type TabType = 'tunnels' | 'keys';
+type TabType = 'tunnels' | 'keys' | 'hosts';
 
 export default function App() {
   const [activeTunnels, setActiveTunnels] = useState<TunnelState[]>([]);
@@ -137,6 +138,17 @@ export default function App() {
                       <Key size={18} />
                       <span>Private Keys</span>
                   </button>
+                  <button
+                      onClick={() => setActiveTab('hosts')}
+                      className={`flex items-center space-x-2 px-4 py-3 text-sm font-medium border-b-2 transition-colors ${
+                          activeTab === 'hosts'
+                              ? 'border-blue-500 text-blue-600 dark:text-blue-400'
+                              : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300 hover:border-gray-300'
+                      }`}
+                  >
+                      <Globe size={18} />
+                      <span>Hosts</span>
+                  </button>
               </nav>
           </div>
       </header>
@@ -223,12 +235,14 @@ export default function App() {
               </section>
 
           </div>
-          ) : (
+          ) : activeTab === 'keys' ? (
             <PrivateKeysTab
               privateKeys={privateKeys}
               onSave={handleSavePrivateKey}
               onDelete={handleDeletePrivateKey}
             />
+          ) : (
+            <HostsTab />
           )}
       </main>
 

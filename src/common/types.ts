@@ -45,6 +45,19 @@ export interface TunnelState {
   error?: string;
 }
 
+export interface HostEntry {
+  ip: string;
+  host: string;
+}
+
+export interface HostFolder {
+  id: string;
+  name: string;
+  /** Keys stored as "ip|||host" to uniquely identify entries */
+  hostKeys: string[];
+  collapsed: boolean;
+}
+
 export interface IpcApi {
   connect: (config: TunnelConfig) => Promise<void>;
   disconnect: (id: string) => Promise<void>;
@@ -59,4 +72,12 @@ export interface IpcApi {
   deletePrivateKey: (id: string) => Promise<void>;
   loadPrivateKeys: () => Promise<PrivateKey[]>;
   selectPrivateKeyFile: () => Promise<string | null>;
+  // Hosts
+  getHosts: () => Promise<HostEntry[]>;
+  addHost: (ip: string, host: string) => Promise<void>;
+  removeHost: (ip: string, host: string) => Promise<void>;
+  flushDns: () => Promise<string>;
+  // Host Folders
+  loadHostFolders: () => Promise<HostFolder[]>;
+  saveHostFolders: (folders: HostFolder[]) => Promise<void>;
 }
